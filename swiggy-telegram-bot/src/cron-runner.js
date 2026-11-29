@@ -172,7 +172,7 @@ async function main() {
   }
 
   // Synchronize to :00:00 IST if runner booted early in pre-hour window
-  await syncToHourMark(skipSync);
+  await syncToHourMark(skipSync || process.env.GITHUB_EVENT_NAME === 'schedule');
 
   let bot = null;
   if (token && token !== 'your_bot_token_here') {
