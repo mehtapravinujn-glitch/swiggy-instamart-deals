@@ -1,9 +1,11 @@
+
 name: Swiggy Instamart Keyword Deal Hunter
 
 on:
   schedule:
-    - cron: '1,31 4-18 * * *'
-    - cron: '31 3 * * *'
+    - cron: '37 3-17 * * *'
+    - cron: '7 4-18 * * *'
+
   workflow_dispatch:
     inputs:
       skip_sync:
@@ -17,11 +19,22 @@ jobs:
     name: Worker (${{ matrix.worker }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
+
     strategy:
       fail-fast: false
       max-parallel: 6
       matrix:
-        worker: [fresh, grocery, treats, munchies, beverages, personal, lifestyle, household, clearance]
+        worker:
+          - fresh
+          - grocery
+          - treats
+          - munchies
+          - beverages
+          - personal
+          - lifestyle
+          - household
+          - clearance
+
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -43,9 +56,8 @@ jobs:
           path: swiggy-telegram-bot/data
           key: deal-cache-${{ matrix.worker }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            deal-cache-${{ matrix.worker }}-${{ github.run_id }}-
             deal-cache-${{ matrix.worker }}-
-
+      
       - name: Run ${{ matrix.worker }} Deal Hunter
         working-directory: swiggy-telegram-bot
         env:
