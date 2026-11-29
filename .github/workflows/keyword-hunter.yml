@@ -2,6 +2,12 @@
 name: Swiggy Instamart Keyword Deal Hunter
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/keyword-hunter.yml'
+      - 'swiggy-telegram-bot/src/**'
+      - 'swiggy-telegram-bot/package*.json'
   schedule:
     - cron: '*/5 3-18 * * *'
   workflow_dispatch:
