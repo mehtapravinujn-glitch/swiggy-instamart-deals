@@ -3,12 +3,7 @@ name: Swiggy Instamart Keyword Deal Hunter
 
 on:
   schedule:
-    
-schedule:
- 
-schedule:
-  - cron: '37 3-17 * * *'
-  - cron: '7 4-18 * * *'
+    - cron: '2-59/5 * * * *'
 
   workflow_dispatch:
     inputs:
@@ -17,6 +12,7 @@ schedule:
         type: boolean
         required: false
         default: false
+
 
 jobs:
   hunt:
