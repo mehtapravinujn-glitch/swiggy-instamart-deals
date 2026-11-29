@@ -9,7 +9,7 @@ on:
       - 'swiggy-telegram-bot/src/**'
       - 'swiggy-telegram-bot/package*.json'
   schedule:
-    - cron: '*/5 3-18 * * *'
+    - cron: '2-59/5 3-18 * * *'
   workflow_dispatch:
     inputs:
       skip_sync:
