@@ -59,21 +59,10 @@ async function syncToHourMark(skip = false, targetBufferSecs = 30) {
   const secs = istNow.getUTCSeconds();
   const ms = istNow.getUTCMilliseconds();
 
-  // Staleness Guard for GitHub scheduled runs:
-  // Slots run at :01 (mins 00-25) and :31 (mins 30-55).
-  // If runner queue delays execution by >25 minutes,
-  // drop the stale run to prevent overlapping alerts or late-night executions.
-  const isGitHubScheduled = process.env.GITHUB_EVENT_NAME === 'schedule';
-  if (isGitHubScheduled) {
-    const delayMins = (mins >= 30) ? (mins - 30) : mins;
-    if (delayMins > 25) {
-      console.warn(`[Sync] ⚠️ GitHub Actions runner queue was delayed by ~${delayMins}m past the target slot (:01/:31).`);
-      console.warn(`[Sync] Current time is ${String(istNow.getUTCHours()).padStart(2, '0')}:${String(mins).padStart(2, '0')} IST.`);
-      console.warn(`[Sync] Aborting stale scheduled run to avoid sending outdated deals.`);
-      process.exit(0);
-    }
-  }
-
+  // Do not discard scheduled runs based on minute-of-hour.
+  // The workflow is configured for a 5-minute cadence, not the old :01/:31 slots.
+  // GitHub may queue scheduled events late; the active-hours check below is the
+  // authoritative guard against running outside the intended IST window.
   // Pre-slot sync if booted slightly early (:55-:59 or :25-:29 IST)
   if (mins >= 55 && mins <= 59) {
     const minsLeft = 60 - mins;
