@@ -90,3 +90,70 @@ jobs:
         with:
           path: swiggy-telegram-bot/data
           key: deal-cache-${{ matrix.worker }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  # Additional pods are scanned independently; the existing hunt job above is unchanged.
+  hunt_additional_pods:
+    name: "${{ matrix.store.label }} / ${{ matrix.worker }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        store:
+          - label: "STORE-1403044"
+            id: "1403044"
+          - label: "STORE-1402468"
+            id: "1402468"
+        worker: [fresh, grocery, treats, munchies, beverages, personal, lifestyle, household, clearance]
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: 'swiggy-telegram-bot/package-lock.json'
+      - name: Install Dependencies
+        working-directory: swiggy-telegram-bot
+        run: npm ci || npm install
+      - name: Restore Pod Deal Cache
+        uses: actions/cache/restore@v4
+        with:
+          path: swiggy-telegram-bot/data
+          key: pod-deal-cache-${{ matrix.store.id }}-${{ matrix.worker }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            pod-deal-cache-${{ matrix.store.id }}-${{ matrix.worker }}-
+      - name: Run ${{ matrix.worker }} for ${{ matrix.store.label }}
+        working-directory: swiggy-telegram-bot
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SWIGGY_STORE_ID: ${{ matrix.store.id }}
+          SWIGGY_PRIMARY_STORE_ID: ${{ secrets.SWIGGY_PRIMARY_STORE_ID }}
+          SWIGGY_SECONDARY_STORE_ID: ${{ secrets.SWIGGY_SECONDARY_STORE_ID }}
+          SWIGGY_COOKIE: ${{ secrets.SWIGGY_COOKIE }}
+          FRESH_MIN_DISCOUNT: ${{ secrets.FRESH_MIN_DISCOUNT || secrets.ESSENTIALS_MIN_DISCOUNT }}
+          GROCERY_MIN_DISCOUNT: ${{ secrets.GROCERY_MIN_DISCOUNT || secrets.ESSENTIALS_MIN_DISCOUNT }}
+          ESSENTIALS_MIN_DISCOUNT: ${{ secrets.ESSENTIALS_MIN_DISCOUNT }}
+          TREATS_MIN_DISCOUNT: ${{ secrets.TREATS_MIN_DISCOUNT }}
+          MUNCHIES_MIN_DISCOUNT: ${{ secrets.MUNCHIES_MIN_DISCOUNT || secrets.TREATS_MIN_DISCOUNT }}
+          LIFESTYLE_MIN_DISCOUNT: ${{ secrets.LIFESTYLE_MIN_DISCOUNT }}
+          BEVERAGES_MIN_DISCOUNT: ${{ secrets.BEVERAGES_MIN_DISCOUNT }}
+          PERSONAL_MIN_DISCOUNT: ${{ secrets.PERSONAL_MIN_DISCOUNT }}
+          HOUSEHOLD_MIN_DISCOUNT: ${{ secrets.HOUSEHOLD_MIN_DISCOUNT }}
+          CLEARANCE_MIN_DISCOUNT: ${{ secrets.CLEARANCE_MIN_DISCOUNT }}
+          BRAND_MIN_DISCOUNTS: ${{ secrets.BRAND_MIN_DISCOUNTS }}
+          USE_BROWSER: 'true'
+          STORE_CACHE_NAMESPACE: "pod-${{ matrix.store.id }}"
+          SWIGGY_ALERT_STORE_LABEL: ${{ matrix.store.label }}
+          SKIP_SYNC: 'true'
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+        run: node src/cron-runner.js ${{ matrix.worker }} --skip-sync
+      - name: Save Pod Deal Cache
+        uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: swiggy-telegram-bot/data
+          key: pod-deal-cache-${{ matrix.store.id }}-${{ matrix.worker }}-${{ github.run_id }}-${{ github.run_attempt }}
