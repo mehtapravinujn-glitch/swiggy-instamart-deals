@@ -90,6 +90,8 @@ async function runSubcategoryCampaign(campaignKey, campaignCfg, options = {}) {
   const name = campaignCfg.name || campaignKey;
   const tag = campaignCfg.tag || '';
   const headerName = tag ? `${tag} ${name}` : name;
+  const storeLabel = process.env.SWIGGY_ALERT_STORE_LABEL;
+  const alertHeaderName = storeLabel ? `${headerName} | ${storeLabel}` : headerName;
   const subcategories = campaignCfg.subcategories || [];
   const searchKeywords = campaignCfg.searchKeywords || [];
 
@@ -141,7 +143,7 @@ async function runSubcategoryCampaign(campaignKey, campaignCfg, options = {}) {
     if (bot && chatId && alerts.length > 0) {
       await sendBatchAlerts(bot, chatId, alerts, {
         timeString,
-        workerInfo: headerName
+        workerInfo: alertHeaderName
       });
     } else if (!alerts.length) {
       console.log(`[${campaignKey}] No items met the minimum discount threshold (${threshold}%) this run.`);
