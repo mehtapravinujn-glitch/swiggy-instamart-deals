@@ -6,7 +6,9 @@ try {
 } catch (e) {}
 
 function getCacheFilePath(campaignKey = 'default') {
-  return path.join(__dirname, '..', 'data', `deals_cache_${campaignKey}.json`);
+  const namespace = String(process.env.STORE_CACHE_NAMESPACE || '').replace(/[^a-zA-Z0-9_-]/g, '');
+  const scopedKey = namespace ? `${namespace}_${campaignKey}` : campaignKey;
+  return path.join(__dirname, '..', 'data', `deals_cache_${scopedKey}.json`);
 }
 
 function ensureDataDir(filePath) {
